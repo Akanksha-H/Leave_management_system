@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Enterprise Employee & Leave Portal</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; background-color: #f1f5f9; color: #1e293b; }
+        
+        /* Top Navigation Bar Styling */
+        .navbar { background-color: #4f46e5; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .navbar h1 { margin: 0; font-size: 1.4rem; }
+        .nav-tabs { display: flex; gap: 10px; }
+        .tab-btn { background: rgba(255,255,255,0.1); color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: background 0.2s; }
+        .tab-btn:hover { background: rgba(255,255,255,0.2); }
+        .tab-btn.active { background: white; color: #4f46e5; }
+
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        .page-panel { display: none; }
+        .page-panel.active { display: block; }
+        
+        /* Layout Configurations */
+        .flex-container { display: flex; gap: 20px; flex-wrap: wrap; }
+        .main-panel { flex: 2; min-width: 600px; }
+        .side-panel { flex: 1; min-width: 300px; }
+
+        .card { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom: 25px; border: 1px solid #e2e8f0; }
+        h2 { margin-top: 0; color: #334155; font-size: 1.25rem; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; margin-bottom: 20px; }
+        
+        /* Inline Controls & Form fields */
+        .btn-group { margin-bottom: 15px; display: flex; gap: 10px; }
+        .form-group { margin-bottom: 12px; display: flex; flex-direction: column; }
+        label { margin-bottom: 6px; font-weight: 500; font-size: 0.85rem; color: #64748b; }
+        input, select, textarea { width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 0.95rem; }
+        
+        /* Global Button Layout Styles */
+        button { background-color: #4f46e5; color: white; border: none; padding: 10px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: background 0.2s; }
+        button:hover { background-color: #4338ca; }
+        .btn-danger { background-color: #ef4444; }
+        .btn-danger:hover { background-color: #dc2626; }
+        .btn-secondary { background-color: #0ea5e9; }
+        .btn-secondary:hover { background-color: #0284c7; }
+        .btn-approve { background-color: #16a34a; padding: 6px 12px; font-size: 0.85rem; margin-right: 5px; }
+        .btn-approve:hover { background-color: #15803d; }
+        .btn-reject { background-color: #ef4444; padding: 6px 12px; font-size: 0.85rem; }
+        .btn-reject:hover { background-color: #b91c1c; }
+
+        /* Tables Data Grid Presentation */
+        table { width: 100%; border-collapse: collapse; background: white; margin-top: 10px; }
+        th, td { padding: 12px; border-bottom: 1px solid #e2e8f0; text-align: left; font-size: 0.95rem; }
+        th { background-color: #f8fafc; color: #64748b; font-weight: 600; }
+        tr:hover { background-color: #f8fafc; }
+        
+        /* Dynamic Badges styling layout options */
+        .badge { font-weight: bold; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; text-transform: uppercase; }
+        .badge-work { color: #16a34a; background: #dcfce7; }
+        .badge-leave { color: #dc2626; background: #fee2e2; }
+        .PENDING { color: #ca8a04; background: #fef9c3; }
+        .APPROVED { color: #16a34a; background: #dcfce7; }
+        .REJECTED { color: #dc2626; background: #fee2e2; }
+    </style>
+</head>
+<body>
+
+    <!-- Main Navigation Header containing the Bar Actions Controls -->
+    <div class="navbar">
+        <h1>Leave Management System</h1>
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="switchView('adminDashboardPage')">📊 HR Dashboard</button>
+            <button class="tab-btn" onclick="switchView('employeePage')">👤 Employee Portal</button>
+            <button class="tab-btn" onclick="switchView('managerPage')">🔑 Manager Terminal</button>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <!-- ================= PANEL 1: MAIN HR DASHBOARD WORKSPACE ================= -->
+        <div id="adminDashboardPage" class="page-panel active">
+            <div class="btn-group" style="align-items: center; flex-wrap: wrap;">
+    <button onclick="loadMasterEmployeeDirectory()">👥 Show All Employees</button>
+    <button class="btn-secondary" onclick="loadGlobalLeaveSchedules()">📅 Show Leave Schedules</button>
+    
+    <!-- New Department Search Filter -->
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
+        <label style="margin: 0; white-space: nowrap;">🔍 Filter by Dept:</label>
+        <select id="searchDeptDropdown" onchange="searchEmployeesByDepartment()" style="width: 150px; padding: 8px;">
+            <option value="">All Departments</option>
+            <option value="IT">IT</option>
+            <option value="HR">HR</option>
+            <option value="Finance">Finance</option>
+            <option value="Sales">Sales</option>
+            <option value="Marketing">Marketing</option>
+        </select>
+    </div>
+</div>
+
+            
+            <div class="flex-container">
+                <div class="card main-panel">
+                    <h2 id="viewTitle">Management Workspace</h2>
+                    <table>
+                        <thead id="tableHeader">
+                            <tr>
+                                <th colspan="5" style="text-align: center; padding: 30px; color: #94a3b8;">Click one of the dashboard tracking buttons above to start.</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="side-panel">
+                    <div class="card">
+                        <h2>➕ Add New Employee</h2>
+                        <form id="addEmpForm" onsubmit="createNewEmployeeProfile(event)">
+                            <div class="form-group">
+                                <label>Full Name</label>
+                                <input type="text" id="addName" required placeholder="John Doe">
+                            </div>
+                            <div class="form-group">
+                                <label>Email Address</label>
+                                <input type="email" id="addEmail" required placeholder="john@cdac.com">
+                            </div>
+                            <div class="form-group">
+                                <label>Target Department</label>
+                                <select id="addDept" required>
+                                    <option value="IT">IT</option>
+                                    <option value="HR">HR</option>
+                                    <option value="Finance">Finance</option>
+                                    <option value="Sales">Sales</option>
+                                    <option value="Marketing">Marketing</option>
+                                </select>
+                            </div>
+                            <button type="submit" style="width: 100%; margin-top: 10px;">Save Profile</button>
+                        </form>
+                    </div>
+
+                    <div class="card" id="editCard" style="display: none; border: 2px solid #4f46e5;">
+                        <h2>✏️ Update Employee Profile</h2>
+                        <form id="editEmpForm" onsubmit="saveEmployeeUpdates(event)">
+                            <input type="hidden" id="editId">
+                            <div class="form-group">
+                                <label>Updating Name</label>
+                                <input type="text" id="editName" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Updating Email Address</label>
+                                <input type="email" id="editEmail" required>
+                            </div>
+                            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                                <button type="submit" style="flex: 1;">Save Changes</button>
+                                <button type="button" class="btn-danger" style="flex: 1;" onclick="cancelEditing()">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+               <!-- ================= PANEL 2: EMPLOYEE LEAVE APPLICATION PORTAL ================= -->
+        <div id="employeePage" class="page-panel">
+            <div class="card">
+                <h2>✍️ Request New Leave</h2>
+                <form id="leaveForm" onsubmit="submitLeaveRequest(event)">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px;">
+                        <div class="form-group">
+                            <label>Identify Your Profile</label>
+                            <select id="formEmpId" required>
+                                <option value="">Select your profile name...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Start Date</label>
+                            <input type="date" id="startDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label>End Date</label>
+                            <input type="date" id="endDate" required>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label>Reason for Leave Absence</label>
+                        <textarea id="reason" rows="3" placeholder="Provide a brief explanation..." required></textarea>
+                    </div>
+                    <button type="submit">Submit Request</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>📋 My Leave Applications Log</h2>
+                <div class="form-group" style="max-width: 400px; margin-bottom: 20px;">
+                    <label>Select Profile to View History</label>
+                    <select id="historyFilterId" onchange="loadPersonalLeaveHistory()">
+                        <option value="">Choose an employee...</option>
+                    </select>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Leave ID</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                        <tr><td colspan="5" style="text-align: center; color: #94a3b8;">Select an employee profile above to query data.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <!-- ================= PANEL 3: MANAGER ACTION TERMINAL ================= -->
+        <div id="managerPage" class="page-panel">
+            <div class="card">
+                <h2>📥 Pending Approval Pipeline</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Leave ID</th>
+                            <th>Employee Details</th>
+                            <th>Duration Window</th>
+                            <th>Reason For Request</th>
+                            <th>Decision Controls</th>
+                        </tr>
+                    </thead>
+                    <tbody id="managerTableBody">
+                        <tr><td colspan="5" style="text-align: center; color: #94a3b8;">Loading pending request queues...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <script>
+    document.addEventListener("DOMContentLoaded", () => {
+        // Enforce basic timeline constraints (prevent past dates)
+        const todayStr = new Date().toISOString().split('T')[0];
+        document.getElementById('startDate').min = todayStr;
+        document.getElementById('endDate').min = todayStr;
+        
+        syncEmployeeDropdowns();
+        loadMasterEmployeeDirectory(); // Bootstrap initial view on launch
+    });
+
+    // Control tabs view state switches across navigation panel links
+    function switchView(targetPanelId) {
+        document.querySelectorAll('.page-panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        
+        document.getElementById(targetPanelId).classList.add('active');
+        event.target.classList.add('active');
+
+        // Contextual execution refreshes when switching tabs
+        if (targetPanelId === 'managerPage') loadManagerApprovalQueue();
+        if (targetPanelId === 'employeePage' || targetPanelId === 'adminDashboardPage') syncEmployeeDropdowns();
+    }
+    
+ // --- NEW SEARCH ACTION: FILTER DIRECTORY BY DEPARTMENT ---
+    async function searchEmployeesByDepartment() {
+        const selectedDept = document.getElementById('searchDeptDropdown').value;
+        
+        // If user selects "All Departments", fall back to your standard directory loader
+        if (!selectedDept) {
+            loadMasterEmployeeDirectory();
+            return;
+        }
+
+        try {
+            cancelEditing();
+            
+            // Calls your exact backend search route: @GetMapping("/search")
+            const res = await fetch(`/employees/search?empDepartment=${selectedDept}`);
+            if (!res.ok) throw new Error();
+            const employees = await res.json();
+            
+            document.getElementById('viewTitle').textContent = `🔍 Directory: ${selectedDept} Department`;
+            document.getElementById('tableHeader').innerHTML = `
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Email Field</th>
+                    <th>Admin Actions</th>
+                </tr>`;
+                
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = ''; 
+
+            if (!Array.isArray(employees) || employees.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: #94a3b8; padding: 20px;">No employees found in the ${selectedDept} department.</td></tr>`;
+                return;
+            }
+
+            // Render the filtered rows
+            employees.forEach(emp => {
+                tbody.innerHTML += `<tr>
+                    <td>${emp.empId}</td>
+                    <td><strong>${emp.empName}</strong></td>
+                    <td><span style="background: #e0e7ff; color: #4f46e5; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 0.85rem;">${emp.empDepartment}</span></td>
+                    <td><code>${emp.empEmail}</code></td>
+                    <td>
+                        <button style="padding: 5px 10px; font-size: 0.8rem; background-color: #0284c7;" onclick="startEditingProfile(${emp.empId}, '${emp.empName}', '${emp.empEmail}')">Edit</button>
+                        <button class="btn-danger" style="padding: 5px 10px; font-size: 0.8rem;" onclick="deleteEmployeeRecord(${emp.empId})">Delete</button>
+                    </td>
+                </tr>`;
+            });
+        } catch (error) {
+            alert('Error communicating with the department search endpoint.');
+        }
+    }
+
+
+    // Pull database rows to populate choose selections elements
+    async function syncEmployeeDropdowns() {
+        try {
+            const res = await fetch('/employees');
+            const employees = await res.json();
+            
+            const reqSelect = document.getElementById('formEmpId');
+            const histSelect = document.getElementById('historyFilterId');
+            
+            reqSelect.innerHTML = '<option value="">Select your profile name...</option>';
+            histSelect.innerHTML = '<option value="">Choose an employee...</option>';
+
+            employees.forEach(emp => {
+                const opt = `<option value="${emp.empId}">${emp.empName} (${emp.empDepartment})</option>`;
+                reqSelect.innerHTML += opt;
+                histSelect.innerHTML += opt;
+            });
+        } catch (err) {
+            console.error("Dropdown data extraction loop lost.", err);
+        }
+    }
+
+    // ================= PANEL 1: DASHBOARD DIRECTORY OPERATIONS =================
+    async function loadMasterEmployeeDirectory() {
+        try {
+            cancelEditing();
+            const res = await fetch('/employees');
+            const employees = await res.json();
+            
+            document.getElementById('viewTitle').textContent = "👥 Core Employee Directory";
+            document.getElementById('tableHeader').innerHTML = `
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Email Field</th>
+                    <th>Admin Actions</th>
+                </tr>`;
+                
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = ''; 
+
+            if (!Array.isArray(employees) || employees.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: #94a3b8; padding: 20px;">No employee records found in system.</td></tr>`;
+                return;
+            }
+
+            employees.forEach(emp => {
+                tbody.innerHTML += `<tr>
+                    <td>${emp.empId}</td>
+                    <td><strong>${emp.empName}</strong></td>
+                    <td><span style="background: #e0e7ff; color: #4f46e5; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 0.85rem;">${emp.empDepartment}</span></td>
+                    <td><code>${emp.empEmail}</code></td>
+                    <td>
+                        <button style="padding: 5px 10px; font-size: 0.8rem; background-color: #0284c7;" onclick="startEditingProfile(${emp.empId}, '${emp.empName}', '${emp.empEmail}')">Edit</button>
+                        <button class="btn-danger" style="padding: 5px 10px; font-size: 0.8rem;" onclick="deleteEmployeeRecord(${emp.empId})">Delete</button>
+                    </td>
+                </tr>`;
+            });
+        } catch (error) {
+            alert('Error synchronizing database layout elements.');
+        }
+    }
+
+    async function loadGlobalLeaveSchedules() {
+        try {
+            cancelEditing();
+            const res = await fetch('/leaves');
+            const records = await res.json();
+            
+            document.getElementById('viewTitle').textContent = "📅 System Leave Timelines Matrix";
+            document.getElementById('tableHeader').innerHTML = `
+                <tr>
+                    <th>Leave ID</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Absence Reason</th>
+                    <th>Status</th>
+                </tr>`;
+            
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = ''; 
+
+            if (!Array.isArray(records) || records.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: #94a3b8; padding: 20px;">No leave applications found anywhere in the system.</td></tr>`;
+                return;
+            }
+
+            records.forEach(leave => {
+                tbody.innerHTML += `<tr>
+                    <td>#${leave.leaveId}</td>
+                    <td><code>${leave.startDate}</code></td>
+                    <td><code>${leave.endDate}</code></td>
+                    <td><em>"${leave.reason}"</em></td>
+                    <td><b class="badge ${leave.status}">${leave.status}</b></td>
+                </tr>`;
+            });
+        } catch (error) {
+            alert('Error generating core monitoring timelines overview logs.');
+        }
+    }
+
+    async function createNewEmployeeProfile(e) {
+        e.preventDefault();
+        const payload = {
+            empName: document.getElementById('addName').value,
+            empEmail: document.getElementById('addEmail').value,
+            empDepartment: document.getElementById('addDept').value
+        };
+
+        try {
+            const res = await fetch('/employees', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                alert('Profile registered successfully!');
+                document.getElementById('addEmpForm').reset();
+                loadMasterEmployeeDirectory();
+            } else {
+                alert('Registration failed. Check if email is a duplicate or check format bounds.');
+            }
+        } catch (error) {
+            alert('Communication lost during profile registration pipeline execution.');
+        }
+    }
+
+    async function deleteEmployeeRecord(empId) {
+        if (!confirm('Are you completely sure you want to delete this profile record?')) return;
+        try {
+            const res = await fetch(`/employees?empId=${empId}`, { method: 'DELETE' });
+            if (res.ok) {
+                alert('Record removed successfully.');
+                loadMasterEmployeeDirectory();
+            } else {
+                alert('Deletion operation failed.');
+            }
+        } catch (error) {
+            alert('Network failure processing delete parameters requests.');
+        }
+    }
+
+    function startEditingProfile(id, name, email) {
+        document.getElementById('editId').value = id;
+        document.getElementById('editName').value = name;
+        document.getElementById('editEmail').value = email;
+        document.getElementById('editCard').style.display = 'block';
+        document.getElementById('editCard').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelEditing() {
+        document.getElementById('editEmpForm').reset();
+        document.getElementById('editCard').style.display = 'none';
+    }
+
+    async function saveEmployeeUpdates(e) {
+        e.preventDefault();
+        const id = document.getElementById('editId').value;
+        const payload = {
+            empName: document.getElementById('editName').value,
+            empEmail: document.getElementById('editEmail').value
+        };
+
+        try {
+            const res = await fetch(`/employees/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                alert('Employee file successfully updated.');
+                cancelEditing();
+                loadMasterEmployeeDirectory();
+            } else {
+                alert('Failed to apply updates.');
+            }
+        } catch (error) {
+            alert('Network communication disruption encountered.');
+        }
+    }
+
+    // ================= PANEL 2: EMPLOYEE PORTAL TRACKING =================
+       // ================= PANEL 2: EMPLOYEE PORTAL TRACKING =================
+    async function submitLeaveRequest(e) {
+        e.preventDefault();
+        const empId = document.getElementById('formEmpId').value;
+        const payload = {
+            startDate: document.getElementById('startDate').value,
+            endDate: document.getElementById('endDate').value,
+            reason: document.getElementById('reason').value,
+            status: "PENDING"
+        };
+
+        try {
+            const res = await fetch(`/leaves/employee/${empId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                alert('Application submitted successfully for manager review.');
+                document.getElementById('leaveForm').reset();
+                loadPersonalLeaveHistory();
+            } else {
+                const data = await res.json();
+                alert('Failed: ' + (data.message || 'Check date range bounds. End date cannot be before start date.'));
+            }
+        } catch (err) {
+            alert('Error running post transaction stream bundles.');
+        }
+    }
+
+    async function loadPersonalLeaveHistory() {
+        const empId = document.getElementById('historyFilterId').value;
+        const tbody = document.getElementById('historyTableBody');
+        if (!empId) { 
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color:#94a3b8;">Select an employee profile above to query data.</td></tr>'; 
+            return; 
+        }
+
+        try {
+            const res = await fetch(`/leaves/employee/${empId}`);
+            const leaves = await res.json();
+            tbody.innerHTML = '';
+
+            if (!Array.isArray(leaves) || leaves.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">No leave application records listed on file for this employee.</td></tr>';
+                return;
+            }
+
+            leaves.forEach(item => {
+                tbody.innerHTML += `<tr>
+                    <td>#${item.leaveId}</td>
+                    <td><code>${item.startDate}</code></td>
+                    <td><code>${item.endDate}</code></td>
+                    <td>${item.reason}</td>
+                    <td><span class="badge ${item.status}">${item.status}</span></td>
+                </tr>`;
+            });
+        } catch (err) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #ef4444;">Error mapping tracking logs columns grid.</td></tr>';
+        }
+    }
+    // ================= PANEL 3: MANAGER TERMINAL ACTIONS =================
+    async function loadManagerApprovalQueue() {
+        try {
+            const res = await fetch('/leaves');
+            const leaves = await res.json();
+            const tbody = document.getElementById('managerTableBody');
+            tbody.innerHTML = '';
+
+            const pending = leaves.filter(l => l.status === 'PENDING');
+
+            if (pending.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #64748b; padding: 20px;">No leave requests currently require review. All clear!</td></tr>';
+                return;
+            }
+
+            pending.forEach(leave => {
+                const empName = leave.employee ? leave.employee.empName : 'Unknown Profile';
+                const empDept = leave.employee ? leave.employee.empDepartment : 'N/A';
+
+                tbody.innerHTML += `<tr>
+                    <td>#${leave.leaveId}</td>
+                    <td><strong>${empName}</strong><br><small style="color: #64748b;">Dept: ${empDept}</small></td>
+                    <td><code>${leave.startDate}</code> to <code>${leave.endDate}</code></td>
+                    <td><em>"${leave.reason}"</em></td>
+                    <td>
+                        <button class="btn-approve" onclick="executeDecision(${leave.leaveId}, 'APPROVED')">Approve</button>
+                        <button class="btn-reject" onclick="executeDecision(${leave.leaveId}, 'REJECTED')">Reject</button>
+                    </td>
+                </tr>`;
+            });
+        } catch (err) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #ef4444;">Error accessing global queues database records.</td></tr>';
+        }
+    }
+
+    async function executeDecision(leaveId, choiceString) {
+        try {
+            const res = await fetch(`/leaves/${leaveId}/status?status=${choiceString}`, { method: 'PUT' });
+            if (res.ok) {
+                alert(`Leave request #${leaveId} has been ${choiceString.toLowerCase()}!`);
+                loadManagerApprovalQueue();
+            } else {
+                alert('Authorization transmission update failure flagged on server files.');
+            }
+        } catch (err) {
+            alert('Network request execution failure.');
+        }
+    }
+</script>
+    
